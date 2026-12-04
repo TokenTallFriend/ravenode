@@ -1,15 +1,16 @@
-# Copyright (c) 2021 Nordic Semiconductor ASA
 # SPDX-License-Identifier: Apache-2.0
 #
-# This CMake file is picked by the Zephyr build system because it is defined
-# as the module CMake entry point (see zephyr/module.yml).
+# Module CMake entry point (see zephyr/module.yml). Zephyr calls
+# add_subdirectory() on this folder for every build in the workspace, so
+# everything here is guarded by CONFIG_RAVENODE.
 
+if(CONFIG_RAVENODE)
+  # core/ is plain CMake with no Zephyr calls, so it also builds on its own
+  # (see core/CMakeLists.txt). It defines the target `ravenode_core`.
+  add_subdirectory(core)
 
-# This is needed so that custom driver classes using system calls are taken into
-# account
-zephyr_syscall_include_directories(include)
-
-zephyr_include_directories(include)
-
-add_subdirectory(drivers)
-add_subdirectory(lib)
+  # zephyr_interface is the INTERFACE library every Zephyr source file links
+  # against; zephyr_link_libraries() adds to it, which makes the core's public
+  # headers (<ravenode/...>) visible to the app and to port code.
+  zephyr_link_libraries(ravenode_core)
+endif()

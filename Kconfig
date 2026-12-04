@@ -1,9 +1,23 @@
-# Copyright (c) 2021 Nordic Semiconductor ASA
 # SPDX-License-Identifier: Apache-2.0
 #
-# This Kconfig file is picked by the Zephyr build system because it is defined
-# as the module Kconfig entry point (see zephyr/module.yml). You can browse
-# module options by going to Zephyr -> Modules in Kconfig.
+# Module Kconfig entry point (see zephyr/module.yml). Browse these options
+# with `west build -t menuconfig` under Zephyr -> Modules -> ravenode.
+#
+# `menuconfig` declares a bool that also opens a sub-menu; the options inside
+# the `if RAVENODE` block are hidden unless CONFIG_RAVENODE=y. Per-module
+# options (CONFIG_RAVENODE_RTP, ...) are added here as each core module lands.
 
-rsource "drivers/Kconfig"
-rsource "lib/Kconfig"
+menuconfig RAVENODE
+	bool "ravenode AES67/RAVENNA node library"
+	help
+	  Portable AES67/RAVENNA core (core/) plus its Zephyr port (port/).
+
+if RAVENODE
+
+# Gives this module its own log level setting (CONFIG_RAVENODE_LOG_LEVEL),
+# used by port code via LOG_MODULE_REGISTER(ravenode, ...). core/ never logs.
+module = RAVENODE
+module-str = ravenode
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # RAVENODE
