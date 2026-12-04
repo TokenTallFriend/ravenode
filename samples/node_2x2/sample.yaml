@@ -1,0 +1,22 @@
+# Twister reads this file to build (and, on native_sim, run) the sample.
+#   west twister -T samples
+# On native_sim the harness checks the console for the banner line.
+sample:
+  name: ravenode node_2x2
+  description: AES67/RAVENNA 2-in/2-out reference node
+common:
+  tags: ravenode
+tests:
+  ravenode.node_2x2:
+    platform_allow:
+      - native_sim
+      - nucleo_h743zi
+      - rpi_pico # temporary: remove when the Nucleo arrives
+    integration_platforms:
+      - native_sim
+      - nucleo_h743zi
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+        - "ravenode node_2x2 .* on .*"

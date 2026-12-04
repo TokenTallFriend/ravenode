@@ -1,0 +1,12 @@
+# Twister finds test suites by looking for testcase.yaml files.
+#   west twister -p native_sim -T ravenode.git/tests
+tests:
+  ravenode.core.types:
+    tags:
+      - ravenode
+      - core
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim

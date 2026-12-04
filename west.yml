@@ -1,10 +1,13 @@
-# Copyright (c) 2021 Nordic Semiconductor ASA
 # SPDX-License-Identifier: Apache-2.0
+#
+# West manifest for developing ravenode itself (library work, CI, the reference
+# sample). `west update` reads this file and clones each project below at the
+# pinned revision into the workspace next to this repo.
+#
+# Product builds do NOT use this file: they list ravenode as one project in
+# their own west.yml, and west ignores this one.
 
 manifest:
-  self:
-    west-commands: scripts/west-commands.yml
-
   remotes:
     - name: zephyrproject-rtos
       url-base: https://github.com/zephyrproject-rtos
@@ -12,12 +15,11 @@ manifest:
   projects:
     - name: zephyr
       remote: zephyrproject-rtos
-      revision: v4.5.0  # newest version at project start
+      revision: v4.5.0 # newest stable release at project start; upgrade deliberately
       import:
-        # By using name-allowlist we can clone only the modules that are
-        # strictly needed by the application.
+        # name-allowlist: only clone the Zephyr modules this project needs,
+        # instead of all of them (several GB). Names come from zephyr/west.yml.
         name-allowlist:
-          - cmsis_6    # required by the ARM port for Cortex-M
-          - hal_nordic # required by the custom_plank board (Nordic based)
-          - hal_stm32  # required by the nucleo_f302r8 board (STM32 based)
-          - hal_rpi_pico
+          - cmsis_6 # Cortex-M core headers, required by the ARM port
+          - hal_stm32 # STM32 HAL/LL, required by nucleo_h743zi
+          - hal_rpi_pico # temporary: Pico practice board until the Nucleo arrives

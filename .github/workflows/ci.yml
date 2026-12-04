@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Portable core checks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Hard rule: core/ must not depend on Zephyr or any OS.
+      - name: No Zephyr includes in core/
+        run: |
+          if grep -rnE '#\s*include\s*[<"]zephyr' core/; then
+            echo "::error::core/ must not include Zephyr headers"
+            exit 1
+          fi
+
+      - name: Build core standalone (no Zephyr)
+        run: |
+          cmake -S core -B build-core
+          cmake --build build-core
+
+  zephyr:
+    name: Zephyr build and tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ravenode
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.12
+
+      # Runs `west init -l` on this repo, `west update` (fetching the pinned
+      # Zephyr and allowlisted modules), installs Python deps and the SDK.
+      - name: Set up Zephyr workspace
+        uses: zephyrproject-rtos/action-zephyr-setup@be8136a8bba01580485d98b7ad2d32477c36a49a # v1.0.15
+        with:
+          app-path: ravenode
+          toolchains: arm-zephyr-eabi
+
+      # native_sim (32-bit) is built with the host gcc and needs multilib.
+      - name: Install native_sim dependencies
+        run: sudo apt-get update && sudo apt-get install -y gcc-multilib
+
+      - name: Check formatting (Zephyr .clang-format)
+        working-directory: ravenode
+        run: |
+          pip install clang-format==18.1.8
+          git ls-files '*.c' '*.h' | xargs -r clang-format \
+            --style=file:../zephyr/.clang-format --dry-run --Werror
+
+      # --integration limits each scenario to its integration_platforms:
+      # tests run on native_sim; the sample also builds for nucleo_h743zi.
+      - name: Twister (samples and tests)
+        working-directory: ravenode
+        run: west twister -T samples -T tests --integration -v --inline-logs
