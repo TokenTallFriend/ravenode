@@ -10,7 +10,7 @@
 #ifndef RAV_RTP
 #define RAV_RTP
 
-#include "include/ravenode/rn_types.h"
+#include <ravenode/rn_types.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,7 +25,7 @@ typedef struct rn_rtp_t
     bool pad, ext, mark;
 } rn_rtp_t;
 
-static inline int rn_rtp_proc(rn_rtp_t* header, char* buf, uint16_t len)
+static inline int rn_rtp_proc(rn_rtp_t* header, uint8_t* buf, uint16_t len)
 {
     if (len < 12)   // packet is too short to be valid
     {
@@ -33,33 +33,33 @@ static inline int rn_rtp_proc(rn_rtp_t* header, char* buf, uint16_t len)
     }
 
     // version
-    header->vers = *buf | 0xC0; // get the version bits
+    header->vers = (*buf & 0xC0) >> 6; // get the version bits
     if (header->vers > 2)
     {
         return -2;  // unrecognized version
     }
 
     // padding
-    header->pad = !(*buf | 0x20);   // get the padding bit and invert to make boolean logic correct
+    header->pad = (bool) (*buf & 0x20);   // get the padding bit and invert to make boolean logic correct
 
     // extension
-    header->ext = !(*buf | 0x10);
+    header->ext = (bool) (*buf & 0x10);
 
     // # of contributors
-    header->cc = *buf | 0x0F;
-    if (len < header->cc + 12)   // packet is too short to be valid with contributing sources
+    header->cc = *buf & 0x0F;
+    if (len < (header->cc * 4) + 12)   // packet is too short to be valid with contributing sources
     {
         return -3;
     }
 
     // marker
-    header->mark = !(*(buf+1) | 0x80);
+    header->mark = (bool) (*(buf+1) & 0x80);
 
     // payload type
-    header->pt = *(buf+1) | 0x7F;
+    header->pt = *(buf+1) & 0x7F;
 
     // sequence number
-    header->seq_num = *(buf+2) << 8 | *(buf+3);
+    header->seq_num = (*(buf+2) << 8) | (*(buf+3));
 
     // timestamp
     header->ts = *(buf+4) << 24 | *(buf+5) << 16 | *(buf+6) << 8 | *(buf+7);
