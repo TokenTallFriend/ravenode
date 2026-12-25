@@ -26,6 +26,16 @@ typedef struct {
 	uint8_t id[RN_CLOCK_ID_LEN];
 } rn_clock_id_t;
 
+// hacky network tricks
+static inline uint16_t rn_netswap_s(uint8_t *x)
+{
+	return (uint16_t)(x[0] << 8 | x[1]);
+}
+static inline uint32_t rn_netswap_l(uint8_t *x)
+{
+	return (uint32_t)(x[0] << 24 | x[1] << 16 | x[2] << 8 | x[3]);
+}
+
 #ifdef __cplusplus
 }
 #endif

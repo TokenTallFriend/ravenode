@@ -15,78 +15,75 @@
 extern "C" {
 #endif
 
-typedef struct rn_rtp_t {
-	uint32_t csrc[16];
-	uint32_t ts, ssrc, head_len;
-	uint16_t seq_num, ext_len, ext_prof;
-	uint8_t vers, cc, pt, pad, ext, mark;
-} rn_rtp_t;
+typedef struct rn_rtp_header_t {
+	// B1
+	uint8_t vers: 2;
+	uint8_t pad: 1;
+	uint8_t ext: 1;
+	uint8_t cc: 4;
+	// B2
+	uint8_t mark: 1;
+	uint8_t pt: 7;
+	// B3-B4
+	uint16_t seq_num;
+	// B5-B8
+	uint32_t ts;
+	// B9-B12
+	uint32_t ssrc;
+	// No CSRCs! Not supported
+	// Extensions
+	uint16_t ext_prof;
+	uint16_t ext_len;
+} rn_rtp_header_t;
 
-static inline int rn_rtp_parse(rn_rtp_t *header, uint8_t *buf, uint16_t len)
+static inline int rn_rtp_parse_header(rn_rtp_header_t *header, uint8_t *buf)
 {
-	if (len < 12) // packet is too short to be valid
-	{
-		return -1;
-	}
 
 	// version
-	header->vers = (*buf & 0xC0) >> 6; // get the version bits
+	header->vers = (buf[0] & 0xC0) >> 6; // get the version bits
 	if (header->vers > 2) {
-		return -2; // unrecognized version
+		return -1; // unrecognized version
 	}
 
 	// padding
-	header->pad = *buf & 0x20; // get the padding bit and invert to make boolean logic correct
+	header->pad = (buf[0] & 0x20) >>
+		      5; // get the padding bit and invert to make boolean logic correct
 
 	// extension
-	header->ext = *buf & 0x10;
+	header->ext = (buf[0] & 0x10) >> 4;
 
 	// # of contributors
-	header->cc = *buf & 0x0F;
-	if (len <
-	    (header->cc * 4) + 12) // packet is too short to be valid with contributing sources
-	{
-		return -3;
-	}
+	header->cc = buf[0] & 0x0F;
 
 	// marker
-	header->mark = *(buf + 1) & 0x80;
+	header->mark = (buf[1] & 0x80) >> 7;
 
 	// payload type
-	header->pt = *(buf + 1) & 0x7F;
+	header->pt = buf[1] & 0x7F;
 
 	// sequence number
-	header->seq_num = (*(buf + 2) << 8) | (*(buf + 3));
+	header->seq_num = rn_netswap_s(&buf[2]);
 
 	// timestamp
-	header->ts = *(buf + 4) << 24 | *(buf + 5) << 16 | *(buf + 6) << 8 | *(buf + 7);
+	header->ts = rn_netswap_l(&buf[4]);
 
 	// Synchronization Source (SSRC) Identifier
-	header->ssrc = *(buf + 8) << 24 | *(buf + 9) << 16 | *(buf + 10) << 8 | *(buf + 11);
+	header->ssrc = rn_netswap_l(&buf[8]);
 
-	// Contributing Source (CSRS) Identifier
-	for (uint8_t i = 0; i < header->cc; i++) {
-		header->csrc[i] = *(buf + 12 + 4 * i) << 24 | *(buf + 13 + 4 * i) << 16 |
-				  *(buf + 14 + 4 * i) << 8 | *(buf + 15 + 4 * i);
-	}
-
-	header->head_len = 12 + 4 * header->cc;
+	// Contributing Source (CSRS) Identifier- Sike! We don't support those
 
 	// ignoring extensions, since RTP/AVP doesn't have any
 	if (header->ext) {
-		header->ext_prof =
-			*(buf + 12 + 4 * header->cc) << 8 |
-			*(buf + 13 + 4 * header->cc); // write it down for diagnosing reasons
-		header->ext_len = *(buf + 14 + 4 * header->cc) << 8 |
-				  *(buf + 15 + 4 * header->cc); // how many bits we're skipping
-		header->head_len += 4 + 4 * header->ext_len;
+		header->ext_prof = rn_netswap_s(&buf[12]); // write it down for diagnosing reasons
+		header->ext_len = rn_netswap_s(&buf[14]);  // how many bits we're skipping
 	}
 
 	return 0;
 }
 
-static inline int rn_rtp_pack()
+static inline int rn_rtp_pack(rn_rtp_header_t *header, uint8_t *buf, uint16_t len)
 {
+
 	return 0;
 }
 
